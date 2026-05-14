@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Biodigester IoT</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+.device-selector{
+  display:flex;
+  gap:12px;
+  overflow-x:auto;
+  margin-bottom:18px;
+  padding-bottom:4px;
+}
+
+.device-selector::-webkit-scrollbar{
+  display:none;
+}
+
+.device-card{
+  min-width:150px;
+  background:white;
+  border-radius:20px;
+  padding:16px;
+  box-shadow:0 4px 18px rgba(0,0,0,0.07);
+  cursor:pointer;
+  transition:.2s;
+  border:2px solid transparent;
+}
+
+.device-card.active{
+  border-color:#cc0000;
+  background:#fff5f5;
+}
+
+.device-name{
+  font-size:14px;
+  font-weight:700;
+  margin-bottom:8px;
+}
+
+.device-status{
+  font-size:12px;
+  color:#16a34a;
+  font-weight:600;
+}
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+body{
+  font-family:'Poppins',sans-serif;
+  background:#eef1f6;
+}
+
+/* LOGIN */
+
+.login-page{
+  width:100%;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+
+.login-card{
+  width:100%;
+  max-width:420px;
+  background:white;
+  border-radius:24px;
+  padding:40px 30px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.08);
+}
+
+.logo{
+  width:70px;
+  height:70px;
+  border-radius:18px;
+  background:#f3f4f6;
+  margin:0 auto 24px;
+}
+
+.title{
+  text-align:center;
+  font-size:38px;
+  font-weight:700;
+  color:#0b2f7a;
+  margin-bottom:10px;
+}
+
+.subtitle{
+  text-align:center;
+  color:#6b7280;
+  font-size:15px;
+  margin-bottom:36px;
+}
+
+.input-group{
+  margin-bottom:20px;
+}
+
+.input-label{
+  display:block;
+  margin-bottom:10px;
+  font-size:15px;
+  font-weight:500;
+}
+
+.input-field{
+  width:100%;
+  height:56px;
+  border:2px solid #e5e7eb;
+  border-radius:16px;
+  padding:0 18px;
+  font-size:15px;
+  outline:none;
+}
+
+.input-field:focus{
+  border-color:#2563eb;
+}
+
+.remember{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:24px;
+}
+
+.login-btn{
+  width:100%;
+  height:56px;
+  border:none;
+  border-radius:16px;
+  background:#2563eb;
+  color:white;
+  font-size:18px;
+  font-weight:600;
+  cursor:pointer;
+}
+
+.login-btn:hover{
+  background:#1d4ed8;
+}
+
+.error-text{
+  margin-top:16px;
+  text-align:center;
+  color:#dc2626;
+  font-size:14px;
+}
+
+/* DASHBOARD */
+
+.dashboard{
+  display:none;
+}
+
+.mobile{
+  max-width:430px;
+  margin:auto;
+  min-height:100vh;
+  padding:20px 16px 120px;
+}
+
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:24px;
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+.logo-dashboard{
+  width:48px;
+  height:48px;
+  border-radius:14px;
+  background:white;
+  box-shadow:0 4px 18px rgba(0,0,0,0.07);
+}
+
+.brand h1{
+  font-size:17px;
+  font-weight:700;
+}
+
+.brand p{
+  font-size:12px;
+  color:#6b7280;
+}
+
+.status-pill{
+  background:#dcfce7;
+  color:#16a34a;
+  padding:7px 14px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:600;
+}
+
+.hero{
+  background:linear-gradient(135deg,#cc0000 0%,#7f0000 100%);
+  color:white;
+  border-radius:28px;
+  padding:36px 24px 28px;
+  margin-bottom:22px;
+  text-align:center;
+}
+
+.hero h2{
+  font-size:34px;
+  font-weight:700;
+}
+
+.hero-sub{
+  font-size:13px;
+  opacity:.8;
+  margin-top:6px;
+}
+
+.sensor-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+  margin-bottom:16px;
+}
+
+.sensor-card{
+  background:white;
+  border-radius:22px;
+  padding:18px 16px;
+  box-shadow:0 4px 18px rgba(0,0,0,0.07);
+}
+
+.sensor-title{
+  font-size:12px;
+  color:#6b7280;
+  margin-bottom:14px;
+}
+
+.sensor-value{
+  font-size:30px;
+  font-weight:700;
+}
+
+.sensor-unit{
+  font-size:12px;
+  color:#6b7280;
+  margin-top:5px;
+}
+
+.valve-card,
+.info-card{
+  background:white;
+  border-radius:24px;
+  padding:20px;
+  box-shadow:0 4px 18px rgba(0,0,0,0.07);
+  margin-bottom:16px;
+}
+
+.valve-header,
+.info-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:14px;
+}
+
+.valve-title,
+.info-title{
+  font-size:14px;
+  font-weight:700;
+}
+
+.valve-mode-badge{
+  background:#cc0000;
+  color:white;
+  padding:4px 12px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:700;
+}
+
+.valve-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:14px 16px;
+  border-radius:16px;
+  background:#f9fafb;
+}
+
+.toggle{
+  width:52px;
+  height:28px;
+  border-radius:999px;
+  background:#d1d5db;
+  position:relative;
+  transition:0.3s;
+}
+
+.toggle::after{
+  content:'';
+  position:absolute;
+  top:3px;
+  left:3px;
+  width:22px;
+  height:22px;
+  border-radius:50%;
+  background:white;
+  transition:0.3s;
+}
+
+.toggle.active{
+  background:#22c55e;
+}
+
+.toggle.active::after{
+  left:27px;
+}
+
+.time-text{
+  font-size:13px;
+  color:#6b7280;
+}
+
+.logout-btn{
+  width:100%;
+  margin-top:10px;
+  height:52px;
+  border:none;
+  border-radius:16px;
+  background:#ef4444;
+  color:white;
+  font-size:15px;
+  font-weight:600;
+  cursor:pointer;
+}
+
+.bottom-nav{
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  max-width:430px;
+  margin:auto;
+  background:white;
+  padding:12px 20px 24px;
+  display:flex;
+  justify-content:center;
+  border-top-left-radius:26px;
+  border-top-right-radius:26px;
+  box-shadow:0 -4px 25px rgba(0,0,0,0.08);
+}
+
+.nav-item{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+  font-size:11px;
+  color:#cc0000;
+  font-weight:600;
+}
+
+.nav-icon{
+  font-size:20px;
+}
+
+@media(max-width:380px){
+
+  .sensor-grid{
+    grid-template-columns:1fr;
+  }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN PAGE -->
+<div class="login-page" id="loginPage">
+
+  <div class="login-card">
+
+    <div class="logo"></div>
+
+    <h1 class="title">Login</h1>
+
+    <p class="subtitle">
+      Enter your email & password to login
+    </p>
+
+    <div class="input-group">
+      <label class="input-label">Email</label>
+      <input type="email" id="email" class="input-field" placeholder="Enter your email">
+    </div>
+
+    <div class="input-group">
+      <label class="input-label">Password</label>
+      <input type="password" id="password" class="input-field" placeholder="Enter your password">
+    </div>
+
+    <div class="remember">
+      <input type="checkbox">
+      <label>Remember me</label>
+    </div>
+
+    <button class="login-btn" onclick="login()">
+      Login
+    </button>
+
+    <div class="error-text" id="error"></div>
+
+  </div>
+
+</div>
+
+<!-- DASHBOARD -->
+<div class="dashboard" id="dashboardPage">
+
+<div class="mobile">
+
+  <div class="topbar">
+
+    <div class="brand">
+
+      <div class="logo-dashboard"></div>
+
+      <div>
+        <h1>BIODIGESTER</h1>
+        <p>Telkom University</p>
+      </div>
+
+    </div>
+
+    <div class="status-pill" id="deviceStatus">
+      ● Offline
+    </div>
+
+  </div>
+
+  <div class="hero">
+
+    <h2>BIODIGESTER</h2>
+    <p class="hero-sub">Sistem Monitoring Gas Biodigester</p>
+
+  </div>
+
+  <div class="device-selector">
+
+    <div class="device-card active" onclick="selectDevice('biodigester_1',this)">
+      <div class="device-name">Biodigester 1</div>
+      <div class="device-status">● Online</div>
+    </div>
+
+    <div class="device-card" onclick="selectDevice('biodigester_2',this)">
+      <div class="device-name">Biodigester 2</div>
+      <div class="device-status">● Online</div>
+    </div>
+
+  </div>
+
+  <div class="sensor-grid">
+
+    <div class="sensor-card">
+      <div class="sensor-title">Gas Metana</div>
+      <div class="sensor-value" id="ch4Value">0</div>
+      <div class="sensor-unit">ppm CH₄</div>
+    </div>
+
+    <div class="sensor-card">
+      <div class="sensor-title">Karbon Dioksida</div>
+      <div class="sensor-value" id="co2Value">0</div>
+      <div class="sensor-unit">ppm CO₂</div>
+    </div>
+
+    <div class="sensor-card">
+      <div class="sensor-title">Hidrogen Sulfida</div>
+      <div class="sensor-value" id="h2sValue">0</div>
+      <div class="sensor-unit">ppm H₂S</div>
+    </div>
+
+    <div class="sensor-card">
+      <div class="sensor-title">Tekanan</div>
+      <div class="sensor-value" id="pressureValue">0</div>
+      <div class="sensor-unit">bar Pressure</div>
+    </div>
+
+  </div>
+
+  <div class="valve-card">
+
+    <div class="valve-header">
+      <div class="valve-title">🔧 Valve Otomatis</div>
+      <div class="valve-mode-badge">AUTO</div>
+    </div>
+
+    <div class="valve-item">
+
+      <div>
+        <strong>Valve CO₂</strong>
+
+        <div style="font-size:12px;color:#6b7280;margin-top:4px;" id="valveText">
+          TUTUP
+        </div>
+      </div>
+
+      <div class="toggle" id="toggleValve"></div>
+
+    </div>
+
+  </div>
+
+  <div class="info-card">
+
+    <div class="info-top">
+
+      <div class="info-title">
+        Status Device
+      </div>
+
+      <div style="color:#16a34a;font-size:13px;font-weight:600;" id="connectionText">
+        Connected
+      </div>
+
+    </div>
+
+    <div class="time-text">
+      Update terakhir:
+      <span id="time">-</span>
+    </div>
+
+  </div>
+
+  <button class="logout-btn" onclick="logout()">
+    Logout
+  </button>
+
+</div>
+
+<div class="bottom-nav">
+
+  <div class="nav-item">
+    <div class="nav-icon">🏠</div>
+    <span>Home</span>
+  </div>
+
+</div>
+
+</div>
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+
+// =============================
+// FIREBASE CONFIG
+// =============================
+
+const firebaseConfig = {
+
+  apiKey: "AIzaSyDtIMVKXxyFkGoCOrzJ_e_TTS8_IyD4i1A",
+
+  authDomain: "biodigester-monitoring-d8498.firebaseapp.com",
+
+  databaseURL: "https://biodigester-monitoring-d8498-default-rtdb.asia-southeast1.firebasedatabase.app",
+
+  projectId: "biodigester-monitoring-d8498",
+
+  storageBucket: "biodigester-monitoring-d8498.appspot.com",
+
+  messagingSenderId: "541172150001",
+
+  appId: "1:541172150001:web:31ff4987157951d9760350"
+
+};
+
+// =============================
+// INIT FIREBASE
+// =============================
+
+firebase.initializeApp(firebaseConfig);
+
+const db = firebase.database();
+
+// =============================
+// LOGIN
+// =============================
+
+function login(){
+
+  const email = document.getElementById('email').value;
+
+  const password = document.getElementById('password').value;
+
+  if(email === 'admin@gmail.com' && password === '12345'){
+
+    document.getElementById('loginPage').style.display = 'none';
+
+    document.getElementById('dashboardPage').style.display = 'block';
+
+    localStorage.setItem('login','true');
+
+  }else{
+
+    document.getElementById('error').innerText =
+    'Email atau password salah';
+
+  }
+
+}
+
+// =============================
+// LOGOUT
+// =============================
+
+function logout(){
+
+  localStorage.removeItem('login');
+
+  document.getElementById('dashboardPage').style.display = 'none';
+
+  document.getElementById('loginPage').style.display = 'flex';
+
+}
+
+// =============================
+// AUTO LOGIN
+// =============================
+
+if(localStorage.getItem('login') === 'true'){
+
+  document.getElementById('loginPage').style.display = 'none';
+
+  document.getElementById('dashboardPage').style.display = 'block';
+
+}
+
+// =============================
+// DEVICE
+// =============================
+
+let currentDevice = "biodigester_1";
+
+let currentListener = null;
+
+// =============================
+// PILIH DEVICE
+// =============================
+
+function selectDevice(device,element){
+
+  currentDevice = device;
+
+  document.querySelectorAll('.device-card')
+  .forEach(card => {
+
+    card.classList.remove('active');
+
+  });
+
+  element.classList.add('active');
+
+  connectRealtimeSensor(device);
+
+}
+
+// =============================
+// FORMAT ANGKA
+// =============================
+
+function formatNumber(value){
+
+  if(value === undefined || value === null){
+
+    return 0;
+
+  }
+
+  return Number(value).toFixed(2);
+
+}
+
+// =============================
+// UPDATE STATUS
+// =============================
+
+function updateStatus(status){
+
+  const pill = document.getElementById('deviceStatus');
+
+  if(status === "online"){
+
+    pill.innerText = "● Online";
+
+    pill.style.background = "#dcfce7";
+
+    pill.style.color = "#16a34a";
+
+  }else{
+
+    pill.innerText = "● Offline";
+
+    pill.style.background = "#fee2e2";
+
+    pill.style.color = "#dc2626";
+
+  }
+
+}
+
+// =============================
+// UPDATE VALVE
+// =============================
+
+function updateValve(valveStatus){
+
+  const toggle = document.getElementById('toggleValve');
+
+  const text = document.getElementById('valveText');
+
+  if(valveStatus === "BUKA"){
+
+    toggle.classList.add('active');
+
+    text.innerText = "BUKA";
+
+    text.style.color = "#16a34a";
+
+  }else{
+
+    toggle.classList.remove('active');
+
+    text.innerText = "TUTUP";
+
+    text.style.color = "#dc2626";
+
+  }
+
+}
+
+// =============================
+// UPDATE TIME
+// =============================
+
+function updateRealtimeTime(timeString){
+
+  if(!timeString){
+
+    document.getElementById('time').innerText = "-";
+
+    return;
+
+  }
+
+  document.getElementById('time').innerText = timeString;
+
+}
+
+// =============================
+// REALTIME FIREBASE
+// =============================
+
+function connectRealtimeSensor(device){
+
+  if(currentListener){
+
+    currentListener.off();
+
+  }
+
+  currentListener = db.ref(device);
+
+  currentListener.on("value",(snapshot)=>{
+
+    const data = snapshot.val();
+
+    if(!data){
+
+      console.log("Data kosong");
+
+      return;
+
+    }
+
+    // SENSOR VALUE
+    document.getElementById('ch4Value').innerText =
+    formatNumber(data.ch4);
+
+    document.getElementById('co2Value').innerText =
+    formatNumber(data.co2);
+
+    document.getElementById('h2sValue').innerText =
+    formatNumber(data.h2s);
+
+    document.getElementById('pressureValue').innerText =
+    formatNumber(data.pressure);
+
+    // STATUS
+    updateStatus(data.status);
+
+    // VALVE
+    updateValve(data.valve);
+
+    // TIME
+    updateRealtimeTime(data.timestamp);
+
+    // CONNECTION TEXT
+    document.getElementById('connectionText').innerText =
+    "Connected";
+
+  },
+  (error)=>{
+
+    console.log(error);
+
+    document.getElementById('connectionText').innerText =
+    "Disconnected";
+
+    updateStatus("offline");
+
+  });
+
+}
+
+// =============================
+// LOAD AWAL
+// =============================
+
+connectRealtimeSensor(currentDevice);
+
+</script>
+
+</body>
+</html>
