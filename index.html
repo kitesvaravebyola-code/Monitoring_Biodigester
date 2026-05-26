@@ -1,853 +1,638 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8" />
+<meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Biodigester IoT</title>
-
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-
+ 
+<!-- FIX: Semua script eksternal dimuat di <head> dengan defer agar urutan load terjamin -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
+ 
 <style>
-
-.device-selector{
-  display:flex;
-  gap:12px;
-  overflow-x:auto;
-  margin-bottom:18px;
-  padding-bottom:4px;
+/* ===== STYLE EXISTING (tidak diubah) ===== */
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Poppins',sans-serif;background:#eef1f6;}
+ 
+.login-page{width:100%;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+.login-card{width:100%;max-width:420px;background:white;border-radius:24px;padding:40px 30px;box-shadow:0 10px 30px rgba(0,0,0,0.08);}
+.logo{width:70px;height:70px;border-radius:18px;background:#f3f4f6;margin:0 auto 24px;}
+.title{text-align:center;font-size:38px;font-weight:700;color:#0b2f7a;margin-bottom:10px;}
+.subtitle{text-align:center;color:#6b7280;font-size:15px;margin-bottom:36px;}
+.input-group{margin-bottom:20px;}
+.input-label{display:block;margin-bottom:10px;font-size:15px;font-weight:500;}
+.input-field{width:100%;height:56px;border:2px solid #e5e7eb;border-radius:16px;padding:0 18px;font-size:15px;outline:none;font-family:'Poppins',sans-serif;}
+.input-field:focus{border-color:#2563eb;}
+.remember{display:flex;align-items:center;gap:10px;margin-bottom:24px;}
+.login-btn{width:100%;height:56px;border:none;border-radius:16px;background:#2563eb;color:white;font-size:18px;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif;}
+.login-btn:hover{background:#1d4ed8;}
+.error-text{margin-top:16px;text-align:center;color:#dc2626;font-size:14px;}
+ 
+.dashboard{display:none;}
+.mobile{max-width:430px;margin:auto;min-height:100vh;padding:20px 16px 120px;}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;}
+.brand{display:flex;align-items:center;gap:12px;}
+.logo-dashboard{width:48px;height:48px;border-radius:14px;background:white;box-shadow:0 4px 18px rgba(0,0,0,0.07);}
+.brand h1{font-size:17px;font-weight:700;}
+.brand p{font-size:12px;color:#6b7280;}
+.status-pill{padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;transition:.3s;}
+.pill-online{background:#dcfce7;color:#16a34a;}
+.pill-offline{background:#fee2e2;color:#dc2626;}
+ 
+.hero{background:linear-gradient(135deg,#cc0000 0%,#7f0000 100%);color:white;border-radius:28px;padding:28px 24px 22px;margin-bottom:22px;text-align:center;}
+.hero h2{font-size:28px;font-weight:700;}
+.hero-sub{font-size:13px;opacity:.8;margin-top:6px;}
+.hero-time{font-size:12px;opacity:.6;margin-top:4px;}
+ 
+.device-selector{display:flex;gap:12px;overflow-x:auto;margin-bottom:18px;padding-bottom:4px;}
+.device-selector::-webkit-scrollbar{display:none;}
+.device-card{min-width:140px;background:white;border-radius:20px;padding:14px;box-shadow:0 4px 18px rgba(0,0,0,0.07);cursor:pointer;transition:.2s;border:2px solid transparent;}
+.device-card.active{border-color:#cc0000;background:#fff5f5;}
+.device-name{font-size:13px;font-weight:700;margin-bottom:8px;}
+.device-status{font-size:11px;font-weight:600;}
+ 
+.sensor-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;}
+.sensor-card{background:white;border-radius:22px;padding:18px 16px;box-shadow:0 4px 18px rgba(0,0,0,0.07);transition:.3s;}
+.sensor-title{font-size:12px;color:#6b7280;margin-bottom:10px;}
+.sensor-value{font-size:30px;font-weight:700;transition:.3s;}
+.sensor-unit{font-size:12px;color:#6b7280;margin-top:4px;}
+.sensor-badge{display:inline-block;font-size:10px;font-weight:700;padding:3px 10px;border-radius:999px;margin-top:8px;}
+.badge-normal{background:#dcfce7;color:#166534;}
+.badge-warning{background:#fef9c3;color:#854d0e;}
+.badge-danger{background:#fee2e2;color:#991b1b;}
+ 
+.alert-banner{background:#fee2e2;border:1px solid #fca5a5;border-radius:14px;padding:12px 16px;margin-bottom:14px;font-size:13px;color:#991b1b;font-weight:600;display:none;}
+ 
+.valve-card,.info-card{background:white;border-radius:24px;padding:20px;box-shadow:0 4px 18px rgba(0,0,0,0.07);margin-bottom:16px;}
+.valve-header,.info-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.valve-title,.info-title{font-size:14px;font-weight:700;}
+.valve-mode-badge{padding:4px 12px;border-radius:999px;font-size:11px;font-weight:700;}
+.badge-auto{background:#cc0000;color:white;}
+.badge-manual{background:#2563eb;color:white;}
+.valve-item{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:16px;background:#f9fafb;}
+.valve-wrap{display:flex;align-items:center;gap:10px;}
+.valve-label{font-size:12px;font-weight:700;}
+ 
+.toggle{width:52px;height:28px;border-radius:999px;background:#d1d5db;position:relative;cursor:pointer;border:none;outline:none;transition:.3s;}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:white;transition:.3s;}
+.toggle.on{background:#22c55e;}
+.toggle.on::after{left:27px;}
+ 
+.time-text{font-size:13px;color:#6b7280;}
+.logout-btn{width:100%;margin-top:10px;height:52px;border:none;border-radius:16px;background:#ef4444;color:white;font-size:15px;font-weight:600;cursor:pointer;font-family:'Poppins',sans-serif;}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:auto;background:white;padding:12px 20px 24px;display:flex;justify-content:center;border-top-left-radius:26px;border-top-right-radius:26px;box-shadow:0 -4px 25px rgba(0,0,0,0.08);}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:#cc0000;font-weight:600;}
+.nav-icon{font-size:20px;}
+@media(max-width:380px){.sensor-grid{grid-template-columns:1fr;}}
+ 
+/* ===== TAMBAHAN: Style grafik realtime ===== */
+.chart-section{margin-bottom:20px;}
+.chart-section-title{
+  font-size:14px;font-weight:700;color:#1f2937;
+  margin-bottom:12px;display:flex;align-items:center;gap:8px;
 }
-
-.device-selector::-webkit-scrollbar{
-  display:none;
+.chart-section-title::before{
+  content:'';display:inline-block;
+  width:4px;height:18px;background:#cc0000;border-radius:2px;
 }
-
-.device-card{
-  min-width:150px;
-  background:white;
-  border-radius:20px;
-  padding:16px;
-  box-shadow:0 4px 18px rgba(0,0,0,0.07);
-  cursor:pointer;
-  transition:.2s;
-  border:2px solid transparent;
+.chart-grid{display:grid;grid-template-columns:1fr;gap:14px;}
+@media(min-width:600px){
+  .chart-grid{grid-template-columns:1fr 1fr;}
+  .mobile{max-width:860px;}
+  .bottom-nav{max-width:860px;}
 }
-
-.device-card.active{
-  border-color:#cc0000;
-  background:#fff5f5;
+.chart-card{
+  background:white;border-radius:22px;padding:16px;
+  box-shadow:0 4px 18px rgba(0,0,0,0.07);position:relative;overflow:hidden;
 }
-
-.device-name{
-  font-size:14px;
-  font-weight:700;
-  margin-bottom:8px;
+.chart-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.chart-card-title{font-size:13px;font-weight:700;color:#1f2937;}
+.chart-card-unit{font-size:11px;color:#9ca3af;font-weight:500;}
+.chart-card-live{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:#16a34a;}
+.chart-card-live::before{
+  content:'';width:7px;height:7px;background:#16a34a;border-radius:50%;
+  animation:pulse-dot 1.5s ease-in-out infinite;
 }
-
-.device-status{
-  font-size:12px;
-  color:#16a34a;
-  font-weight:600;
+@keyframes pulse-dot{
+  0%,100%{opacity:1;transform:scale(1);}
+  50%{opacity:.4;transform:scale(1.4);}
 }
-
-*{
-  margin:0;
-  padding:0;
-  box-sizing:border-box;
+.chart-canvas-wrap{position:relative;height:150px;}
+.chart-canvas-wrap canvas{width:100%!important;height:150px!important;}
+.chart-card::before{
+  content:'';position:absolute;top:0;left:0;
+  width:100%;height:3px;border-radius:22px 22px 0 0;
 }
-
-body{
-  font-family:'Poppins',sans-serif;
-  background:#eef1f6;
-}
-
-/* LOGIN */
-
-.login-page{
-  width:100%;
-  min-height:100vh;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:20px;
-}
-
-.login-card{
-  width:100%;
-  max-width:420px;
-  background:white;
-  border-radius:24px;
-  padding:40px 30px;
-  box-shadow:0 10px 30px rgba(0,0,0,0.08);
-}
-
-.logo{
-  width:70px;
-  height:70px;
-  border-radius:18px;
-  background:#f3f4f6;
-  margin:0 auto 24px;
-}
-
-.title{
-  text-align:center;
-  font-size:38px;
-  font-weight:700;
-  color:#0b2f7a;
-  margin-bottom:10px;
-}
-
-.subtitle{
-  text-align:center;
-  color:#6b7280;
-  font-size:15px;
-  margin-bottom:36px;
-}
-
-.input-group{
-  margin-bottom:20px;
-}
-
-.input-label{
-  display:block;
-  margin-bottom:10px;
-  font-size:15px;
-  font-weight:500;
-}
-
-.input-field{
-  width:100%;
-  height:56px;
-  border:2px solid #e5e7eb;
-  border-radius:16px;
-  padding:0 18px;
-  font-size:15px;
-  outline:none;
-}
-
-.input-field:focus{
-  border-color:#2563eb;
-}
-
-.remember{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  margin-bottom:24px;
-}
-
-.login-btn{
-  width:100%;
-  height:56px;
-  border:none;
-  border-radius:16px;
-  background:#2563eb;
-  color:white;
-  font-size:18px;
-  font-weight:600;
-  cursor:pointer;
-}
-
-.login-btn:hover{
-  background:#1d4ed8;
-}
-
-.error-text{
-  margin-top:16px;
-  text-align:center;
-  color:#dc2626;
-  font-size:14px;
-}
-
-/* DASHBOARD */
-
-.dashboard{
-  display:none;
-}
-
-.mobile{
-  max-width:430px;
-  margin:auto;
-  min-height:100vh;
-  padding:20px 16px 120px;
-}
-
-.topbar{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin-bottom:24px;
-}
-
-.brand{
-  display:flex;
-  align-items:center;
-  gap:12px;
-}
-
-.logo-dashboard{
-  width:48px;
-  height:48px;
-  border-radius:14px;
-  background:white;
-  box-shadow:0 4px 18px rgba(0,0,0,0.07);
-}
-
-.brand h1{
-  font-size:17px;
-  font-weight:700;
-}
-
-.brand p{
-  font-size:12px;
-  color:#6b7280;
-}
-
-.status-pill{
-  background:#dcfce7;
-  color:#16a34a;
-  padding:7px 14px;
-  border-radius:999px;
-  font-size:12px;
-  font-weight:600;
-}
-
-.hero{
-  background:linear-gradient(135deg,#cc0000 0%,#7f0000 100%);
-  color:white;
-  border-radius:28px;
-  padding:36px 24px 28px;
-  margin-bottom:22px;
-  text-align:center;
-}
-
-.hero h2{
-  font-size:34px;
-  font-weight:700;
-}
-
-.hero-sub{
-  font-size:13px;
-  opacity:.8;
-  margin-top:6px;
-}
-
-.sensor-grid{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:14px;
-  margin-bottom:16px;
-}
-
-.sensor-card{
-  background:white;
-  border-radius:22px;
-  padding:18px 16px;
-  box-shadow:0 4px 18px rgba(0,0,0,0.07);
-}
-
-.sensor-title{
-  font-size:12px;
-  color:#6b7280;
-  margin-bottom:14px;
-}
-
-.sensor-value{
-  font-size:30px;
-  font-weight:700;
-}
-
-.sensor-unit{
-  font-size:12px;
-  color:#6b7280;
-  margin-top:5px;
-}
-
-.valve-card,
-.info-card{
-  background:white;
-  border-radius:24px;
-  padding:20px;
-  box-shadow:0 4px 18px rgba(0,0,0,0.07);
-  margin-bottom:16px;
-}
-
-.valve-header,
-.info-top{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin-bottom:14px;
-}
-
-.valve-title,
-.info-title{
-  font-size:14px;
-  font-weight:700;
-}
-
-.valve-mode-badge{
-  background:#cc0000;
-  color:white;
-  padding:4px 12px;
-  border-radius:999px;
-  font-size:11px;
-  font-weight:700;
-}
-
-.valve-item{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  padding:14px 16px;
-  border-radius:16px;
-  background:#f9fafb;
-}
-
-.toggle{
-  width:52px;
-  height:28px;
-  border-radius:999px;
-  background:#d1d5db;
-  position:relative;
-  transition:0.3s;
-}
-
-.toggle::after{
-  content:'';
-  position:absolute;
-  top:3px;
-  left:3px;
-  width:22px;
-  height:22px;
-  border-radius:50%;
-  background:white;
-  transition:0.3s;
-}
-
-.toggle.active{
-  background:#22c55e;
-}
-
-.toggle.active::after{
-  left:27px;
-}
-
-.time-text{
-  font-size:13px;
-  color:#6b7280;
-}
-
-.logout-btn{
-  width:100%;
-  margin-top:10px;
-  height:52px;
-  border:none;
-  border-radius:16px;
-  background:#ef4444;
-  color:white;
-  font-size:15px;
-  font-weight:600;
-  cursor:pointer;
-}
-
-.bottom-nav{
-  position:fixed;
-  bottom:0;
-  left:0;
-  right:0;
-  max-width:430px;
-  margin:auto;
-  background:white;
-  padding:12px 20px 24px;
-  display:flex;
-  justify-content:center;
-  border-top-left-radius:26px;
-  border-top-right-radius:26px;
-  box-shadow:0 -4px 25px rgba(0,0,0,0.08);
-}
-
-.nav-item{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:5px;
-  font-size:11px;
-  color:#cc0000;
-  font-weight:600;
-}
-
-.nav-icon{
-  font-size:20px;
-}
-
-@media(max-width:380px){
-
-  .sensor-grid{
-    grid-template-columns:1fr;
-  }
-
-}
-
+.chart-card.ch4::before{background:#2563eb;}
+.chart-card.co2::before{background:#16a34a;}
+.chart-card.h2s::before{background:#d97706;}
+.chart-card.pres::before{background:#7c3aed;}
 </style>
 </head>
-
 <body>
-
-<!-- LOGIN PAGE -->
+ 
+<!-- LOGIN (tidak diubah) -->
 <div class="login-page" id="loginPage">
-
   <div class="login-card">
-
     <div class="logo"></div>
-
     <h1 class="title">Login</h1>
-
-    <p class="subtitle">
-      Enter your email & password to login
-    </p>
-
+    <p class="subtitle">Enter your email &amp; password to login</p>
     <div class="input-group">
       <label class="input-label">Email</label>
       <input type="email" id="email" class="input-field" placeholder="Enter your email">
     </div>
-
     <div class="input-group">
       <label class="input-label">Password</label>
       <input type="password" id="password" class="input-field" placeholder="Enter your password">
     </div>
-
     <div class="remember">
-      <input type="checkbox">
-      <label>Remember me</label>
+      <input type="checkbox" id="rememberMe">
+      <label for="rememberMe">Remember me</label>
     </div>
-
-    <button class="login-btn" onclick="login()">
-      Login
-    </button>
-
+    <button class="login-btn" onclick="doLogin()">Login</button>
     <div class="error-text" id="error"></div>
-
   </div>
-
 </div>
-
+ 
 <!-- DASHBOARD -->
 <div class="dashboard" id="dashboardPage">
-
 <div class="mobile">
-
+ 
   <div class="topbar">
-
     <div class="brand">
-
       <div class="logo-dashboard"></div>
-
       <div>
         <h1>BIODIGESTER</h1>
         <p>Telkom University</p>
       </div>
-
     </div>
-
-    <div class="status-pill" id="deviceStatus">
-      ● Offline
-    </div>
-
+    <div class="status-pill pill-offline" id="deviceStatus">&#9679; Offline</div>
   </div>
-
+ 
   <div class="hero">
-
-    <h2>BIODIGESTER</h2>
+    <h2>BIODIGESTER IoT</h2>
     <p class="hero-sub">Sistem Monitoring Gas Biodigester</p>
-
+    <p class="hero-time" id="heroTime">--:--:--</p>
   </div>
-
-  <div class="device-selector">
-
+ 
+  <!-- 4 Device Cards -->
+  <div class="device-selector" id="deviceSelector">
     <div class="device-card active" onclick="selectDevice('biodigester_1',this)">
       <div class="device-name">Biodigester 1</div>
-      <div class="device-status">● Online</div>
+      <div class="device-status" id="ds_biodigester_1" style="color:#9ca3af;">&#9679; Memuat...</div>
     </div>
-
     <div class="device-card" onclick="selectDevice('biodigester_2',this)">
       <div class="device-name">Biodigester 2</div>
-      <div class="device-status">● Online</div>
+      <div class="device-status" id="ds_biodigester_2" style="color:#9ca3af;">&#9679; Offline</div>
     </div>
-
+    <div class="device-card" onclick="selectDevice('biodigester_3',this)">
+      <div class="device-name">Biodigester 3</div>
+      <div class="device-status" id="ds_biodigester_3" style="color:#9ca3af;">&#9679; Offline</div>
+    </div>
+    <div class="device-card" onclick="selectDevice('biodigester_4',this)">
+      <div class="device-name">Biodigester 4</div>
+      <div class="device-status" id="ds_biodigester_4" style="color:#9ca3af;">&#9679; Offline</div>
+    </div>
   </div>
-
+ 
+  <div class="alert-banner" id="alertBanner">&#9888; Terdeteksi kondisi anomali!</div>
+ 
   <div class="sensor-grid">
-
     <div class="sensor-card">
       <div class="sensor-title">Gas Metana</div>
-      <div class="sensor-value" id="ch4Value">0</div>
-      <div class="sensor-unit">ppm CH₄</div>
+      <div class="sensor-value" id="ch4Value" style="color:#2563eb;">--</div>
+      <div class="sensor-unit">ppm CH&#8324;</div>
+      <span class="sensor-badge badge-normal" id="stCH4">--</span>
     </div>
-
     <div class="sensor-card">
       <div class="sensor-title">Karbon Dioksida</div>
-      <div class="sensor-value" id="co2Value">0</div>
-      <div class="sensor-unit">ppm CO₂</div>
+      <div class="sensor-value" id="co2Value" style="color:#16a34a;">--</div>
+      <div class="sensor-unit">ppm CO&#8322;</div>
+      <span class="sensor-badge badge-normal" id="stCO2">--</span>
     </div>
-
     <div class="sensor-card">
       <div class="sensor-title">Hidrogen Sulfida</div>
-      <div class="sensor-value" id="h2sValue">0</div>
-      <div class="sensor-unit">ppm H₂S</div>
+      <div class="sensor-value" id="h2sValue" style="color:#d97706;">--</div>
+      <div class="sensor-unit">ppm H&#8322;S</div>
+      <span class="sensor-badge badge-normal" id="stH2S">--</span>
     </div>
-
     <div class="sensor-card">
       <div class="sensor-title">Tekanan</div>
-      <div class="sensor-value" id="pressureValue">0</div>
-      <div class="sensor-unit">bar Pressure</div>
+      <div class="sensor-value" id="pressureValue" style="color:#7c3aed;">--</div>
+      <div class="sensor-unit">bar</div>
+      <span class="sensor-badge badge-normal" id="stPres">--</span>
     </div>
-
   </div>
-
-  <div class="valve-card">
-
-    <div class="valve-header">
-      <div class="valve-title">🔧 Valve Otomatis</div>
-      <div class="valve-mode-badge">AUTO</div>
+ 
+  <div class="info-card" style="margin-bottom:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-size:14px;font-weight:700;">&#127777; Suhu</div>
+      <div style="font-size:22px;font-weight:700;color:#cc0000;" id="tempValue">-- &#176;C</div>
     </div>
-
-    <div class="valve-item">
-
-      <div>
-        <strong>Valve CO₂</strong>
-
-        <div style="font-size:12px;color:#6b7280;margin-top:4px;" id="valveText">
-          TUTUP
+  </div>
+ 
+  <!-- Grafik Realtime -->
+  <div class="chart-section">
+    <div class="chart-section-title">&#128202; Grafik Realtime</div>
+    <div class="chart-grid">
+      <div class="chart-card ch4">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Gas Metana (CH&#8324;)</div>
+            <div class="chart-card-unit">satuan: ppm</div>
+          </div>
+          <div class="chart-card-live">LIVE</div>
         </div>
+        <div class="chart-canvas-wrap"><canvas id="chartCH4"></canvas></div>
       </div>
-
-      <div class="toggle" id="toggleValve"></div>
-
+      <div class="chart-card co2">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Karbon Dioksida (CO&#8322;)</div>
+            <div class="chart-card-unit">satuan: ppm</div>
+          </div>
+          <div class="chart-card-live">LIVE</div>
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="chartCO2"></canvas></div>
+      </div>
+      <div class="chart-card h2s">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Hidrogen Sulfida (H&#8322;S)</div>
+            <div class="chart-card-unit">satuan: ppm</div>
+          </div>
+          <div class="chart-card-live">LIVE</div>
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="chartH2S"></canvas></div>
+      </div>
+      <div class="chart-card pres">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Tekanan</div>
+            <div class="chart-card-unit">satuan: bar</div>
+          </div>
+          <div class="chart-card-live">LIVE</div>
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="chartPres"></canvas></div>
+      </div>
     </div>
-
   </div>
-
+ 
+  <!-- Valve Control (tidak diubah) -->
+  <div class="valve-card">
+    <div class="valve-header">
+      <div class="valve-title">&#128295; Kontrol Valve</div>
+      <div class="valve-mode-badge badge-auto" id="valveModeBadge">AUTO</div>
+    </div>
+    <div class="valve-item">
+      <div>
+        <strong>Solenoid Valve</strong>
+        <div style="font-size:12px;margin-top:4px;" id="valveDesc">Status: TUTUP</div>
+      </div>
+      <div class="valve-wrap">
+        <span class="valve-label" id="valveLabel">TUTUP</span>
+        <button class="toggle" id="valveToggle" onclick="toggleValve()"></button>
+      </div>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:#6b7280;">
+      &#9889; Valve membuka otomatis bila tekanan &#8805; 7 bar atau &#8804; 0.1 bar
+    </div>
+  </div>
+ 
   <div class="info-card">
-
     <div class="info-top">
-
-      <div class="info-title">
-        Status Device
-      </div>
-
-      <div style="color:#16a34a;font-size:13px;font-weight:600;" id="connectionText">
-        Connected
-      </div>
-
+      <div class="info-title">Status Device</div>
+      <div style="font-size:13px;font-weight:600;" id="connectionText">Memuat...</div>
     </div>
-
-    <div class="time-text">
-      Update terakhir:
-      <span id="time">-</span>
+    <div class="time-text">Update terakhir: <span id="time">--</span></div>
+    <div class="time-text" style="margin-top:4px;">
+      Path: <span style="font-family:monospace;color:#cc0000;" id="devicePath">biodigester_1</span>
     </div>
-
   </div>
-
-  <button class="logout-btn" onclick="logout()">
-    Logout
-  </button>
-
+ 
+  <button class="logout-btn" onclick="doLogout()">Logout</button>
+ 
 </div>
-
 <div class="bottom-nav">
-
   <div class="nav-item">
-    <div class="nav-icon">🏠</div>
+    <div class="nav-icon">&#127968;</div>
     <span>Home</span>
   </div>
-
 </div>
-
 </div>
-
-<!-- FIREBASE -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-
+ 
+<!-- FIX: Semua logika app dibungkus dalam DOMContentLoaded -->
+<!-- Ini memastikan DOM sudah siap DAN semua script defer (Firebase + Chart.js) sudah dimuat -->
 <script>
-
-// =============================
-// FIREBASE CONFIG
-// =============================
-
-const firebaseConfig = {
-
-  apiKey: "AIzaSyDtIMVKXxyFkGoCOrzJ_e_TTS8_IyD4i1A",
-
-  authDomain: "biodigester-monitoring-d8498.firebaseapp.com",
-
-  databaseURL: "https://biodigester-monitoring-d8498-default-rtdb.asia-southeast1.firebasedatabase.app",
-
-  projectId: "biodigester-monitoring-d8498",
-
-  storageBucket: "biodigester-monitoring-d8498.appspot.com",
-
-  messagingSenderId: "541172150001",
-
-  appId: "1:541172150001:web:31ff4987157951d9760350"
-
-};
-
-// =============================
-// INIT FIREBASE
-// =============================
-
-firebase.initializeApp(firebaseConfig);
-
-const db = firebase.database();
-
-// =============================
-// LOGIN
-// =============================
-
-function login(){
-
-  const email = document.getElementById('email').value;
-
-  const password = document.getElementById('password').value;
-
-  if(email === 'admin@gmail.com' && password === '12345'){
-
-    document.getElementById('loginPage').style.display = 'none';
-
-    document.getElementById('dashboardPage').style.display = 'block';
-
-    localStorage.setItem('login','true');
-
-  }else{
-
-    document.getElementById('error').innerText =
-    'Email atau password salah';
-
+window.addEventListener('DOMContentLoaded', function () {
+ 
+  /* ===== FIREBASE CONFIG (tidak diubah) ===== */
+  var firebaseConfig = {
+    apiKey: "AIzaSyDtIMVKXxyFkGoCOrzJ_e_TTS8_IyD4i1A",
+    authDomain: "biodigester-monitoring-d8498.firebaseapp.com",
+    databaseURL: "https://biodigester-monitoring-d8498-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "biodigester-monitoring-d8498",
+    storageBucket: "biodigester-monitoring-d8498.firebasestorage.app",
+    messagingSenderId: "541172150001",
+    appId: "1:541172150001:web:31ff4987157951d9760350"
+  };
+  firebase.initializeApp(firebaseConfig);
+  var db = firebase.database();
+ 
+  /* ===== STATE ===== */
+  var currentDevice   = 'biodigester_1';
+  var currentListener = null;
+  var valveIsOpen     = false;
+  var offlineTimer    = null;
+  var MAX_POINTS      = 20;
+ 
+  /* ===== CHART BUFFERS ===== */
+  var buffers = {
+    ch4:  { labels: [], data: [] },
+    co2:  { labels: [], data: [] },
+    h2s:  { labels: [], data: [] },
+    pres: { labels: [], data: [] }
+  };
+ 
+  /* ===== HELPER: buat config Chart.js ===== */
+  function makeConfig(label, color) {
+    return {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [{
+          label: label,
+          data: [],
+          borderColor: color,
+          backgroundColor: color + '18',
+          borderWidth: 2,
+          pointRadius: 2.5,
+          pointHoverRadius: 5,
+          tension: 0.4,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 400, easing: 'easeInOutQuart' },
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1f2937',
+            titleFont: { family: 'Poppins', size: 10 },
+            bodyFont: { family: 'Poppins', size: 11 },
+            cornerRadius: 8,
+            padding: 8
+          }
+        },
+        scales: {
+          x: {
+            ticks: {
+              font: { family: 'Poppins', size: 9 },
+              maxRotation: 0, maxTicksLimit: 5, color: '#9ca3af'
+            },
+            grid: { color: '#f3f4f6' }
+          },
+          y: {
+            ticks: {
+              font: { family: 'Poppins', size: 9 },
+              color: '#9ca3af', maxTicksLimit: 4
+            },
+            grid: { color: '#f3f4f6' }
+          }
+        }
+      }
+    };
   }
-
-}
-
-// =============================
-// LOGOUT
-// =============================
-
-function logout(){
-
-  localStorage.removeItem('login');
-
-  document.getElementById('dashboardPage').style.display = 'none';
-
-  document.getElementById('loginPage').style.display = 'flex';
-
-}
-
-// =============================
-// AUTO LOGIN
-// =============================
-
-if(localStorage.getItem('login') === 'true'){
-
-  document.getElementById('loginPage').style.display = 'none';
-
-  document.getElementById('dashboardPage').style.display = 'block';
-
-}
-
-// =============================
-// DEVICE
-// =============================
-
-let currentDevice = "biodigester_1";
-
-let currentListener = null;
-
-// =============================
-// PILIH DEVICE
-// =============================
-
-function selectDevice(device,element){
-
-  currentDevice = device;
-
-  document.querySelectorAll('.device-card')
-  .forEach(card => {
-
-    card.classList.remove('active');
-
-  });
-
-  element.classList.add('active');
-
-  connectRealtimeSensor(device);
-
-}
-
-// =============================
-// FORMAT ANGKA
-// =============================
-
-function formatNumber(value){
-
-  if(value === undefined || value === null){
-
-    return 0;
-
+ 
+  /* ===== INISIALISASI CHART (aman: DOM sudah siap) ===== */
+  var charts = {
+    ch4:  new Chart(document.getElementById('chartCH4'),  makeConfig('CH4 (ppm)',     '#2563eb')),
+    co2:  new Chart(document.getElementById('chartCO2'),  makeConfig('CO2 (ppm)',     '#16a34a')),
+    h2s:  new Chart(document.getElementById('chartH2S'),  makeConfig('H2S (ppm)',     '#d97706')),
+    pres: new Chart(document.getElementById('chartPres'), makeConfig('Tekanan (bar)', '#7c3aed'))
+  };
+ 
+  /* ===== PUSH DATA KE GRAFIK ===== */
+  function pushChartData(timeLabel, ch4, co2, h2s, pres) {
+    var vals = { ch4: ch4, co2: co2, h2s: h2s, pres: pres };
+    Object.keys(vals).forEach(function(key) {
+      var buf = buffers[key];
+      buf.labels.push(timeLabel);
+      buf.data.push(vals[key]);
+      if (buf.labels.length > MAX_POINTS) { buf.labels.shift(); buf.data.shift(); }
+      charts[key].data.labels           = buf.labels.slice();
+      charts[key].data.datasets[0].data = buf.data.slice();
+      charts[key].update('active');
+    });
   }
-
-  return Number(value).toFixed(2);
-
-}
-
-// =============================
-// UPDATE STATUS
-// =============================
-
-function updateStatus(status){
-
-  const pill = document.getElementById('deviceStatus');
-
-  if(status === "online"){
-
-    pill.innerText = "● Online";
-
-    pill.style.background = "#dcfce7";
-
-    pill.style.color = "#16a34a";
-
-  }else{
-
-    pill.innerText = "● Offline";
-
-    pill.style.background = "#fee2e2";
-
-    pill.style.color = "#dc2626";
-
+ 
+  /* ===== RESET GRAFIK (saat ganti device / logout) ===== */
+  function resetCharts() {
+    Object.keys(buffers).forEach(function(key) {
+      buffers[key].labels = [];
+      buffers[key].data   = [];
+      charts[key].data.labels           = [];
+      charts[key].data.datasets[0].data = [];
+      charts[key].update('none');
+    });
   }
-
-}
-
-// =============================
-// UPDATE VALVE
-// =============================
-
-function updateValve(valveStatus){
-
-  const toggle = document.getElementById('toggleValve');
-
-  const text = document.getElementById('valveText');
-
-  if(valveStatus === "BUKA"){
-
-    toggle.classList.add('active');
-
-    text.innerText = "BUKA";
-
-    text.style.color = "#16a34a";
-
-  }else{
-
-    toggle.classList.remove('active');
-
-    text.innerText = "TUTUP";
-
-    text.style.color = "#dc2626";
-
-  }
-
-}
-
-// =============================
-// UPDATE TIME
-// =============================
-
-function updateRealtimeTime(timeString){
-
-  if(!timeString){
-
-    document.getElementById('time').innerText = "-";
-
-    return;
-
-  }
-
-  document.getElementById('time').innerText = timeString;
-
-}
-
-// =============================
-// REALTIME FIREBASE
-// =============================
-
-function connectRealtimeSensor(device){
-
-  if(currentListener){
-
-    currentListener.off();
-
-  }
-
-  currentListener = db.ref(device);
-
-  currentListener.on("value",(snapshot)=>{
-
-    const data = snapshot.val();
-
-    if(!data){
-
-      console.log("Data kosong");
-
-      return;
-
+ 
+  /* ===== LOGIN / LOGOUT ===== */
+  window.doLogin = function() {
+    var email = document.getElementById('email').value;
+    var pass  = document.getElementById('password').value;
+    if (email === 'admin@gmail.com' && pass === '12345') {
+      document.getElementById('loginPage').style.display    = 'none';
+      document.getElementById('dashboardPage').style.display = 'block';
+      localStorage.setItem('login', 'true');
+      connectRealtimeSensor(currentDevice);
+    } else {
+      document.getElementById('error').innerText = 'Email atau password salah';
     }
-
-    // SENSOR VALUE
-    document.getElementById('ch4Value').innerText =
-    formatNumber(data.ch4);
-
-    document.getElementById('co2Value').innerText =
-    formatNumber(data.co2);
-
-    document.getElementById('h2sValue').innerText =
-    formatNumber(data.h2s);
-
-    document.getElementById('pressureValue').innerText =
-    formatNumber(data.pressure);
-
-    // STATUS
-    updateStatus(data.status);
-
-    // VALVE
-    updateValve(data.valve);
-
-    // TIME
-    updateRealtimeTime(data.timestamp);
-
-    // CONNECTION TEXT
-    document.getElementById('connectionText').innerText =
-    "Connected";
-
-  },
-  (error)=>{
-
-    console.log(error);
-
-    document.getElementById('connectionText').innerText =
-    "Disconnected";
-
-    updateStatus("offline");
-
-  });
-
-}
-
-// =============================
-// LOAD AWAL
-// =============================
-
-connectRealtimeSensor(currentDevice);
-
+  };
+ 
+  window.doLogout = function() {
+    localStorage.removeItem('login');
+    if (currentListener) currentListener.off();
+    clearTimeout(offlineTimer);
+    resetCharts();
+    document.getElementById('dashboardPage').style.display = 'none';
+    document.getElementById('loginPage').style.display     = 'flex';
+  };
+ 
+  /* Otomatis masuk jika sudah login sebelumnya */
+  if (localStorage.getItem('login') === 'true') {
+    document.getElementById('loginPage').style.display    = 'none';
+    document.getElementById('dashboardPage').style.display = 'block';
+    connectRealtimeSensor(currentDevice);
+  }
+ 
+  /* ===== CLOCK ===== */
+  function tickClock() {
+    var el = document.getElementById('heroTime');
+    if (el) el.innerText = new Date().toLocaleTimeString('id-ID', {
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+  }
+  setInterval(tickClock, 1000);
+  tickClock();
+ 
+  /* ===== SELECT DEVICE ===== */
+  window.selectDevice = function(device, element) {
+    currentDevice = device;
+    document.querySelectorAll('.device-card').forEach(function(c) {
+      c.classList.remove('active');
+    });
+    element.classList.add('active');
+    document.getElementById('devicePath').innerText = device;
+    resetCharts();
+    connectRealtimeSensor(device);
+  };
+ 
+  /* ===== BADGE LOGIC (tidak diubah) ===== */
+  function co2Badge(v)  { if(v<2000)return['NORMAL','badge-normal'];if(v<5000)return['PERINGATAN','badge-warning'];return['BAHAYA','badge-danger']; }
+  function h2sBadge(v)  { if(v<1)return['NORMAL','badge-normal'];if(v<5)return['PERINGATAN','badge-warning'];return['BAHAYA','badge-danger']; }
+  function presBadge(v) { if(v<=0.2)return['UNDERPRESSURE','badge-warning'];if(v>=7)return['KRITIS','badge-danger'];if(v>=6)return['BAHAYA','badge-danger'];if(v>=5)return['PERINGATAN','badge-warning'];return['NORMAL','badge-normal']; }
+  function ch4Badge(v)  { if(v<500)return['NORMAL','badge-normal'];if(v<1000)return['PERINGATAN','badge-warning'];return['BAHAYA','badge-danger']; }
+ 
+  function applyBadge(id, text, cls) {
+    var el = document.getElementById(id);
+    el.innerText  = text;
+    el.className  = 'sensor-badge ' + cls;
+  }
+ 
+  /* ===== VALVE UI (tidak diubah) ===== */
+  function updateValveUI(isOpen) {
+    valveIsOpen = isOpen;
+    var toggle = document.getElementById('valveToggle');
+    var label  = document.getElementById('valveLabel');
+    var desc   = document.getElementById('valveDesc');
+    if (isOpen) {
+      toggle.classList.add('on');
+      label.innerText   = 'BUKA';
+      label.style.color = '#dc2626';
+      desc.innerText    = 'Status: BUKA \u2014 Tekanan sedang dilepas';
+      desc.style.color  = '#dc2626';
+    } else {
+      toggle.classList.remove('on');
+      label.innerText   = 'TUTUP';
+      label.style.color = '#16a34a';
+      desc.innerText    = 'Status: TUTUP \u2014 Normal';
+      desc.style.color  = '#16a34a';
+    }
+  }
+ 
+  window.toggleValve = function() {
+    var newState = valveIsOpen ? 'TUTUP' : 'BUKA';
+    db.ref(currentDevice + '/valve').set(newState)
+      .then(function() {
+        var badge = document.getElementById('valveModeBadge');
+        badge.innerText = 'MANUAL';
+        badge.className = 'valve-mode-badge badge-manual';
+      })
+      .catch(function(err) { console.error('[Valve] ERROR:', err); });
+  };
+ 
+  /* ===== OFFLINE HANDLER (tidak diubah) ===== */
+  function setOffline() {
+    var pill = document.getElementById('deviceStatus');
+    pill.innerText  = '\u25CF Offline';
+    pill.className  = 'status-pill pill-offline';
+    document.getElementById('connectionText').innerText   = 'Tidak ada data';
+    document.getElementById('connectionText').style.color = '#dc2626';
+    var dsEl = document.getElementById('ds_' + currentDevice);
+    if (dsEl) { dsEl.innerText = '\u25CF Offline'; dsEl.style.color = '#9ca3af'; }
+  }
+ 
+  /* ===== REALTIME LISTENER ===== */
+  function connectRealtimeSensor(device) {
+    if (currentListener) currentListener.off();
+    clearTimeout(offlineTimer);
+ 
+    ['ch4Value','co2Value','h2sValue','pressureValue'].forEach(function(id) {
+      document.getElementById(id).innerText = '--';
+    });
+    document.getElementById('tempValue').innerText        = '-- \u00B0C';
+    document.getElementById('connectionText').innerText   = 'Memuat...';
+    document.getElementById('connectionText').style.color = '#6b7280';
+ 
+    currentListener = db.ref(device);
+ 
+    currentListener.on('value', function(snapshot) {
+      var data = snapshot.val();
+      if (!data) { setOffline(); return; }
+ 
+      var co2   = parseFloat(data.co2         || 0);
+      var h2s   = parseFloat(data.h2s         || 0);
+      var ch4   = parseFloat(data.ch4         || 0);
+      var pres  = parseFloat(data.pressure    || 0);
+      var temp  = parseFloat(data.temperature || 0);
+      var valve = data.valve     || 'TUTUP';
+      var ts    = data.timestamp || '--';
+ 
+      document.getElementById('ch4Value').innerText      = ch4.toFixed(0);
+      document.getElementById('co2Value').innerText      = co2.toFixed(0);
+      document.getElementById('h2sValue').innerText      = h2s.toFixed(2);
+      document.getElementById('pressureValue').innerText = pres.toFixed(2);
+      document.getElementById('tempValue').innerText     = temp.toFixed(1) + ' \u00B0C';
+      document.getElementById('time').innerText          = ts;
+ 
+      applyBadge('stCO2',  co2Badge(co2)[0],   co2Badge(co2)[1]);
+      applyBadge('stH2S',  h2sBadge(h2s)[0],   h2sBadge(h2s)[1]);
+      applyBadge('stCH4',  ch4Badge(ch4)[0],   ch4Badge(ch4)[1]);
+      applyBadge('stPres', presBadge(pres)[0], presBadge(pres)[1]);
+ 
+      updateValveUI(valve === 'BUKA');
+      if (pres >= 7 || (pres <= 0.1 && pres > 0)) {
+        var badge = document.getElementById('valveModeBadge');
+        badge.innerText = 'AUTO';
+        badge.className = 'valve-mode-badge badge-auto';
+      }
+ 
+      var anyAlert = co2 >= 5000 || h2s >= 5 || pres >= 5 || (pres <= 0.2 && pres > 0);
+      var banner   = document.getElementById('alertBanner');
+      if (anyAlert) {
+        var msg = '\u26A0 Anomali: ';
+        if (co2 >= 5000)             msg += 'CO\u2082 tinggi (' + co2.toFixed(0) + ' ppm) ';
+        if (h2s >= 5)                msg += 'H\u2082S berbahaya (' + h2s.toFixed(2) + ' ppm) ';
+        if (pres >= 5)               msg += 'Tekanan tinggi (' + pres.toFixed(2) + ' bar) ';
+        if (pres <= 0.2 && pres > 0) msg += 'Tekanan rendah (' + pres.toFixed(2) + ' bar) ';
+        banner.innerText     = msg;
+        banner.style.display = 'block';
+      } else {
+        banner.style.display = 'none';
+      }
+ 
+      var pill = document.getElementById('deviceStatus');
+      pill.innerText  = '\u25CF Online';
+      pill.className  = 'status-pill pill-online';
+      document.getElementById('connectionText').innerText   = 'Connected';
+      document.getElementById('connectionText').style.color = '#16a34a';
+ 
+      var dsEl = document.getElementById('ds_' + device);
+      if (dsEl) { dsEl.innerText = '\u25CF Online'; dsEl.style.color = '#16a34a'; }
+ 
+      var timeLabel = new Date().toLocaleTimeString('id-ID', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+      pushChartData(timeLabel, ch4, co2, h2s, pres);
+ 
+      clearTimeout(offlineTimer);
+      offlineTimer = setTimeout(setOffline, 30000);
+ 
+    }, function(error) {
+      console.error('[Firebase] Error:', error);
+      setOffline();
+      document.getElementById('connectionText').innerText = 'Error: ' + error.message;
+    });
+  }
+ 
+}); // end DOMContentLoaded
 </script>
-
 </body>
 </html>
